@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Kaffeekasse Schicht 4</title>
+    <meta
+      name="description"
+      content="Touch-optimierte Kaffeekasse &amp; pfandfreie Getränke-Schnellbuchung für Schicht 4."
+    />
+    <meta name="theme-color" content="#0284c7" />
+
+    <!-- iOS PWA Konfiguration -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Schicht 4" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+
+    <!-- Web App Manifest -->
+    <link rel="manifest" href="./manifest.json" />
+    <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+
+    <!-- Stylesheets -->
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <!-- Hauptcontainer für dynamisches Mounting und semantische Struktur -->
+    <div id="app" class="app-shell">
+      <!-- 1. Header & Navigation mit Sync-Status -->
+      <header class="topbar">
+        <div class="topbar-inner">
+          <div class="brand">
+            <div class="brand-icon">☕</div>
+            <div class="brand-title">
+              <span>Kaffeekasse Schicht 4</span>
+              <span class="quarter-pill">Q1/2026</span>
+            </div>
+          </div>
+          <div class="topbar-actions">
+            <!-- Sync-Status Pill -->
+            <button
+              id="sync-status-btn"
+              type="button"
+              class="sync-pill is-ok"
+              data-action="sync-now"
+              title="Synchronisation mit Google Sheets"
+            >
+              <span class="sync-dot"></span>
+              <span id="sync-status-text">Synchronisiert</span>
+            </button>
+            <button
+              id="admin-toggle-btn"
+              type="button"
+              class="btn-header"
+              data-action="open-admin"
+            >
+              🔐 Admin
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- HAUPTBEREICH 1: Buchungsansicht (Kiosk) -->
+      <main id="kiosk-view" class="container">
+        <!-- Kassen- und Bestands-KPIs -->
+        <section class="status-grid" aria-label="Kassen- und Bestandsübersicht">
+          <div class="card cash-hero-card">
+            <div class="kpi-label">Aktueller Kassenstand (Schicht 4)</div>
+            <div class="kpi-value is-positive">729,07 €</div>
+            <div class="kpi-sub">
+              Startsaldo <strong>729,07 €</strong> dauerhaft verankert
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="stock-card-header">
+              <span class="kpi-label">Restbestände Getränke (pfandfrei)</span>
+              <span class="badge badge-status-active">Bestand OK</span>
+            </div>
+            <div class="stock-chips">
+              <div class="stock-chip">
+                <span>Cola</span>
+                <span class="stock-badge">24 Stk · 1,00 €</span>
+              </div>
+              <div class="stock-chip">
+                <span>Spezi</span>
+                <span class="stock-badge">24 Stk · 1,00 €</span>
+              </div>
+              <div class="stock-chip">
+                <span>Energy</span>
+                <span class="stock-badge">24 Stk · 1,20 €</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Schnellbuchungs-Leiste (Getränke-Auswahl / 1 Dose / + / -) -->
+        <section class="quick-booking-bar" aria-label="Schnellbuchung Dosen">
+          <div class="quick-bar-header">
+            <div class="quick-bar-title">
+              <span>⚡ Schnellbuchung pfandfreie Dosen</span>
+            </div>
+            <div class="stepper-group" aria-label="Mengenauswahl">
+              <button
+                type="button"
+                class="stepper-btn"
+                data-action="decrement-qty"
+                title="Menge reduzieren (-)"
+                aria-label="Menge verringern"
+              >
+                −
+              </button>
+              <div class="stepper-display" id="quick-qty-display">1 Dose</div>
+              <button
+                type="button"
+                class="stepper-btn"
+                data-action="increment-qty"
+                title="Menge erhöhen (+)"
+                aria-label="Menge erhöhen"
+              >
+                +
+              </button>
+            </div>
+          </div>
+          <div class="drink-selector-row">
+            <button
+              type="button"
+              class="quick-drink-btn is-selected"
+              data-drink="Cola"
+              data-vk="1.00"
+            >
+              <span>🥤 Cola</span>
+              <small>1,00 €</small>
+            </button>
+            <button
+              type="button"
+              class="quick-drink-btn"
+              data-drink="Spezi"
+              data-vk="1.00"
+            >
+              <span>🍊 Spezi</span>
+              <small>1,00 €</small>
+            </button>
+            <button
+              type="button"
+              class="quick-drink-btn"
+              data-drink="Energy"
+              data-vk="1.20"
+            >
+              <span>⚡ Energy</span>
+              <small>1,20 €</small>
+            </button>
+            <button
+              type="button"
+              class="quick-drink-btn"
+              data-drink="Kaffee"
+              data-vk="0.50"
+            >
+              <span>☕ Kaffee</span>
+              <small>0,50 €</small>
+            </button>
+          </div>
+        </section>
+
+        <!-- Mitglieder-Touch-Grid -->
+        <section aria-label="Mitgliederübersicht">
+          <div class="section-header">
+            <h1 class="section-title">Wer bist du?</h1>
+            <p class="section-subtitle">
+              Tippe auf deinen Namen für die 1-Klick-Dosenbuchung (oder wähle oben die Sorte).
+            </p>
+          </div>
+
+          <div class="member-grid">
+            <!-- 9 Stamm-Kollegen von Schicht 4 -->
+            <button type="button" class="member-tile" data-action="select-member" data-id="m_akalan">
+              <div class="member-tile-top">
+                <span class="avatar">AK</span>
+                <span class="badge badge-status-active">Aktiv</span>
+              </div>
+              <div>
+                <div class="member-name">Akalan</div>
+                <div class="member-open-amount">Offen: 0,00 €</div>
+              </div>
+            </button>
+
+            <button type="button" class="member-tile" data-action="select-member" data-id="m_berisha">
+              <div class="member-tile-top">
+                <span class="avatar">BE</span>
+                <span class="badge badge-status-active">Aktiv</span>
+              </div>
+              <div>
+                <div class="member-name">Berisha</div>
+                <div class="member-open-amount">Offen: 0,00 €</div>
+              </div>
+            </button>
+
+            <button type="button" class="member-tile" data-action="select-member" data-id="m_demir">
+              <div class="member-tile-top">
+                <span class="avatar">DE</span>
+                <span class="badge badge-status-active">Aktiv</span>
+              </div>
+              <div>
+                <div class="member-name">Demir</div>
+                <div class="member-open-amount">Offen: 0,00 €</div>
+              </div>
+            </button>
+
+            <button type="button" class="member-tile" data-action="select-member" data-id="m_hank">
+              <div class="member-tile-top">
+                <span class="avatar">HA</span>
+                <span class="badge badge-status-active">Aktiv</span>
+              </div>
+              <div>
+                <div class="member-name">Hank</div>
+                <div class="member-open-amount">Offen: 0,00 €</div>
+              </div>
+            </button>
+
+            <button type="button" class="member-tile" data-action="select-member" data-id="m_heidkamp">
+              <div class="member-tile-top">
+                <span class="avatar">HE</span>
+                <span class="badge badge-status-active">Aktiv</span>
+              </div>
+              <div>
+                <div class="member-name">Heidkamp</div>
+                <div class="member-open-amount">Offen: 0,00 €</div>
+              </div>
+            </button>
+
+            <button type="button" class="member-tile" data-action="select-member" data-id="m_jedamski">
+              <div class="member-tile-top">
+                <span class="avatar">JE</span>
+                <span class="badge badge-status-active">Aktiv</span>
+              </div>
+              <div>
+                <div class="member-name">Jedamski</div>
+                <div class="member-open-amount">Offen: 0,00 €</div>
+              </div>
+            </button>
+
+            <button type="button" class="member-tile" data-action="select-member" data-id="m_lensen">
+              <div class="member-tile-top">
+                <span class="avatar">LE</span>
+                <span class="badge badge-status-active">Aktiv</span>
+              </div>
+              <div>
+                <div class="member-name">Lensen</div>
+                <div class="member-open-amount">Offen: 0,00 €</div>
+              </div>
+            </button>
+
+            <button type="button" class="member-tile" data-action="select-member" data-id="m_lorenz">
+              <div class="member-tile-top">
+                <span class="avatar">LO</span>
+                <span class="badge badge-status-active">Aktiv</span>
+              </div>
+              <div>
+                <div class="member-name">Lorenz</div>
+                <div class="member-open-amount">Offen: 0,00 €</div>
+              </div>
+            </button>
+
+            <button type="button" class="member-tile" data-action="select-member" data-id="m_opheys">
+              <div class="member-tile-top">
+                <span class="avatar">OP</span>
+                <span class="badge badge-status-active">Aktiv</span>
+              </div>
+              <div>
+                <div class="member-name">Opheys</div>
+                <div class="member-open-amount">Offen: 0,00 €</div>
+              </div>
+            </button>
+          </div>
+        </section>
+      </main>
+
+      <!-- HAUPTBEREICH 2: Admin-Bereich (wird bei Klick auf 🔐 Admin aktiv) -->
+      <section id="admin-view" class="container" style="display: none;" aria-label="Adminbereich">
+        <!-- 1. PIN-Login Karte (Stammbelegschaft) -->
+        <div id="admin-login-card" class="card pin-login-card">
+          <h2 class="modal-title">🔐 Admin-Anmeldung (Stammbelegschaft)</h2>
+          <p class="modal-subtitle">Wähle deinen Namen aus der Stammbelegschaft und gib deine 4-stellige PIN ein (Start-PIN: 2027).</p>
+
+          <div class="admin-picker-grid" id="admin-picker-grid">
+            <button
+              type="button"
+              class="admin-select-btn is-selected"
+              data-admin-choice="Opheys"
+            >
+              Opheys
+            </button>
+            <button
+              type="button"
+              class="admin-select-btn"
+              data-admin-choice="Heidkamp"
+            >
+              Heidkamp
+            </button>
+          </div>
+
+          <div class="pin-display" id="admin-pin-display">••••</div>
+
+          <div class="numpad-grid">
+            <button type="button" class="numpad-btn" data-pin="1">1</button>
+            <button type="button" class="numpad-btn" data-pin="2">2</button>
+            <button type="button" class="numpad-btn" data-pin="3">3</button>
+            <button type="button" class="numpad-btn" data-pin="4">4</button>
+            <button type="button" class="numpad-btn" data-pin="5">5</button>
+            <button type="button" class="numpad-btn" data-pin="6">6</button>
+            <button type="button" class="numpad-btn" data-pin="7">7</button>
+            <button type="button" class="numpad-btn" data-pin="8">8</button>
+            <button type="button" class="numpad-btn" data-pin="9">9</button>
+            <button type="button" class="numpad-btn" data-pin="clear">C</button>
+            <button type="button" class="numpad-btn" data-pin="0">0</button>
+            <button type="button" class="numpad-btn" data-pin="enter">✓</button>
+          </div>
+        </div>
+
+        <!-- 2. Admin-Verwaltung nach Login -->
+        <div id="admin-dashboard" style="display: none;">
+          <div class="admin-tabs" role="tablist">
+            <button type="button" class="tab-btn is-active" data-action="switch-admin-tab" data-tab="members">
+              👥 Schichtwechsel (Aktiv/Pausiert)
+            </button>
+            <button type="button" class="tab-btn" data-action="switch-admin-tab" data-tab="drinks">
+              📦 Getränke &amp; Wareneingang
+            </button>
+            <button type="button" class="tab-btn" data-action="switch-admin-tab" data-tab="cashbook">
+              💶 Kassenbuch (729,07 €)
+            </button>
+            <button type="button" class="tab-btn" data-action="switch-admin-tab" data-tab="settings">
+              ☕ Kaffee-Modus
+            </button>
+            <button type="button" class="tab-btn" data-action="switch-admin-tab" data-tab="quarter">
+              📊 Quartalsabrechnung &amp; CSV
+            </button>
+          </div>
+
+          <!-- Tab-Inhalt: Schichtwechsel -->
+          <div class="card">
+            <h3>Schichtwechsel &amp; Mitgliederstatus</h3>
+            <p class="kpi-sub">
+              Kollegen auf <span class="badge badge-status-paused">Pausiert</span> setzen bei Schichtwechsel oder Urlaub.
+            </p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- 8-Sekunden-Undo-Banner Layer -->
+    <div id="undo-layer" aria-live="polite">
+      <!-- Dynamisch befüllt mit 8s Countdown & Storno-Button -->
+    </div>
+
+    <!-- Toast Layer -->
+    <div id="toast-layer" aria-live="assertive"></div>
+
+    <!-- PWA Hauptskript -->
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
