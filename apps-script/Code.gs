@@ -1302,10 +1302,34 @@ function normalizeCashNote_(rawNote, category) {
   return note;
 }
 
-function isProtectedSystemCashRow_(entryId, category) {
+function isProtectedSystemCashRow_(entryId, category, description) {
   var id = String(entryId || '').trim().toLowerCase();
   var cat = String(category || '').trim().toLowerCase();
-  return id === 'c_init' || cat === 'startsaldo' || cat === 'übertrag';
+  var note = String(description || '').trim().toLowerCase();
+  var hasCarryOver = function(text) {
+    return text.indexOf('übertrag') !== -1 || text.indexOf('uebertrag') !== -1;
+  };
+  var hasStartContext = function(text) {
+    return (
+      text.indexOf('startsaldo') !== -1 ||
+      text.indexOf('schicht 4') !== -1 ||
+      text.indexOf('initial') !== -1 ||
+      hasCarryOver(text)
+    );
+  };
+
+  return (
+    id === 'c_init' ||
+    cat.indexOf('startsaldo') !== -1 ||
+    hasCarryOver(cat) ||
+    (cat.indexOf('kassenbestand') !== -1 && (hasStartContext(cat) || hasStartContext(note))) ||
+    (note.indexOf('startsaldo') !== -1 &&
+      (note.indexOf('schicht 4') !== -1 || hasCarryOver(note) || note.indexOf('kassenbestand') !== -1 || note.indexOf('initial') !== -1)) ||
+    (hasCarryOver(note) &&
+      (note.indexOf('startsaldo') !== -1 || note.indexOf('kassenbestand') !== -1 || note.indexOf('schicht 4') !== -1 || note.indexOf('kasse') !== -1)) ||
+    (note.indexOf('kassenbestand') !== -1 &&
+      (note.indexOf('startsaldo') !== -1 || note.indexOf('initial') !== -1 || note.indexOf('schicht 4') !== -1 || hasCarryOver(note)))
+  );
 }
 
 /**
@@ -1340,7 +1364,7 @@ function recalculateCashbookBalances_(ss, settings) {
 
     var entryId = String(row[idCol] || '').trim();
     var category = String(row[catCol] || 'Sonstiges').trim();
-    var isInit = isProtectedSystemCashRow_(entryId, category);
+    var isInit = isProtectedSystemCashRow_(entryId, category, row[descCol]);
     var typRaw = String(row[typeCol] || '').trim().toLowerCase();
     var typ = (isInit || typRaw === 'einnahme' || typRaw === 'deposit') ? 'Einnahme' : 'Ausgabe';
     var betrag = roundCents_(Math.abs(parseNumber_(row[amountCol], 0)));
@@ -1415,7 +1439,8 @@ function handleUpdateCashEntry_(ss, payload, settings) {
   }
 
   var currentCat = String(data[targetIdx][catCol] || '');
-  if (isProtectedSystemCashRow_(eintragsId, currentCat)) {
+  var currentDesc = String(data[targetIdx][descCol] || '');
+  if (isProtectedSystemCashRow_(eintragsId, currentCat, currentDesc)) {
     throw new Error('Der System-Startsaldo kann nicht bearbeitet werden.');
   }
 
@@ -1501,13 +1526,14 @@ function handleDeleteCashEntry_(ss, payload, settings) {
     throw new Error('Kassenbucheintrag "' + eintragsId + '" nicht gefunden.');
   }
 
+  var descCol = resolveCol_(cols, ['beschreibung', 'notiz', 'note'], 4);
   var currentCat = String(data[targetIdx][catCol] || '');
-  if (isProtectedSystemCashRow_(eintragsId, currentCat)) {
+  var currentDesc = String(data[targetIdx][descCol] || '');
+  if (isProtectedSystemCashRow_(eintragsId, currentCat, currentDesc)) {
     throw new Error('Der System-Startsaldo kann nicht gelöscht werden.');
   }
 
   var typeCol = resolveCol_(cols, ['typ', 'type'], 2);
-  var descCol = resolveCol_(cols, ['beschreibung', 'notiz', 'note'], 4);
   var amountCol = resolveCol_(cols, ['betrag', 'amount'], 5);
   var oldTypRaw = String(data[targetIdx][typeCol] || '').trim().toLowerCase();
   var oldTyp = (oldTypRaw === 'einnahme' || oldTypRaw === 'deposit') ? 'Einnahme' : 'Ausgabe';
@@ -1552,7 +1578,7 @@ function rebuildCashbookSheet_(ss, settings) {
   var existingEntries = getCashData_(ss);
   var startBalance = roundCents_(parseNumber_(settings && settings.Startsaldo, CONFIG.START_BALANCE));
   var hasInit = existingEntries.some(function(e) {
-    return isProtectedSystemCashRow_(e.EintragsID, e.Kategorie);
+    return isProtectedSystemCashRow_(e.EintragsID, e.Kategorie, e.Beschreibung);
   });
 
   if (!hasInit) {
@@ -1579,7 +1605,7 @@ function rebuildCashbookSheet_(ss, settings) {
     var note = normalizeCashNote_(e.Beschreibung, cat);
     var createdBy = String(e.ErstelltVon || 'Admin').trim() || 'Admin';
 
-    if (i === 0 && isProtectedSystemCashRow_(eId, cat)) {
+    if (i === 0 && isProtectedSystemCashRow_(eId, cat, note)) {
       typ = 'Einnahme';
       cat = 'Startsaldo';
       betrag = betrag > 0 ? betrag : startBalance;
@@ -1973,7 +1999,7 @@ function getCashData_(ss) {
     var entryId = String(row[idCol] || '');
     var rawTyp = String(row[typeCol] || '').trim().toLowerCase();
     var normCat = String(row[catCol] || 'Sonstiges').trim() || 'Sonstiges';
-    var isInit = isProtectedSystemCashRow_(entryId, normCat);
+    var isInit = isProtectedSystemCashRow_(entryId, normCat, row[descCol]);
     var normTyp = (isInit || rawTyp === 'einnahme' || rawTyp === 'deposit') ? 'Einnahme' : 'Ausgabe';
     var normNote = normalizeCashNote_(row[descCol], normCat);
     list.push({

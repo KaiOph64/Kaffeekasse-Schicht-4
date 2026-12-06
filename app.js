@@ -2317,11 +2317,24 @@ function isProtectedCashEntry(entry) {
   const id = String(entry.id || '').trim().toLowerCase();
   const cat = String(entry.category || '').trim().toLowerCase();
   const note = String(entry.note || '').trim().toLowerCase();
+  const hasCarryOver = (text) => text.includes('übertrag') || text.includes('uebertrag');
+  const hasStartContext = (text) =>
+    text.includes('startsaldo') ||
+    text.includes('schicht 4') ||
+    text.includes('initial') ||
+    hasCarryOver(text);
+
   return (
     id === 'c_init' ||
-    cat === 'startsaldo' ||
-    cat === 'übertrag' ||
-    (note.includes('startsaldo') && note.includes('schicht 4'))
+    cat.includes('startsaldo') ||
+    hasCarryOver(cat) ||
+    (cat.includes('kassenbestand') && (hasStartContext(cat) || hasStartContext(note))) ||
+    (note.includes('startsaldo') &&
+      (note.includes('schicht 4') || hasCarryOver(note) || note.includes('kassenbestand') || note.includes('initial'))) ||
+    (hasCarryOver(note) &&
+      (note.includes('startsaldo') || note.includes('kassenbestand') || note.includes('schicht 4') || note.includes('kasse'))) ||
+    (note.includes('kassenbestand') &&
+      (note.includes('startsaldo') || note.includes('initial') || note.includes('schicht 4') || hasCarryOver(note)))
   );
 }
 
